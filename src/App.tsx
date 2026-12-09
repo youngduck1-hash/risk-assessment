@@ -2383,7 +2383,166 @@ const deleteDocFromCloud = async (colName, docId) => {
     () => assessments.find((a) => a.id === activeAssessmentId) || assessments[0] || null,
     [assessments, activeAssessmentId]
   );
+// 현재 접속자(결재자) 앞으로 도착한 미결재·미확인 결재요청 알람 필터링
+  const myPendingApprovalAlerts = useMemo(() => {
+    const myName = String(profile.name || '').trim();
+    if (!myName) return [];
+    return approvalAlerts.filter((req) => {
+      if (req.branchCode && req.branchCode !== profile.branchCode) return false;
+      const targets = Array.isArray(req.targetApprovers) ? req.targetApprovers : [];
+      const isMyTarget = targets.some((t) => String(t.name || '').trim() === myName);
+      if (!isMyTarget) return false;
+      const readBy = Array.isArray(req.readBy) ? req.readBy : [];
+      if (readBy.includes(myName)) return false;
 
+      // 이미 서명을 완료한 문서라면 알람 자동 숨김
+      const linked = assessments.find((a) => a.id === req.assessmentId);
+      if (linked) {
+        const myApprover = (linked.approvers || []).find(
+          (ap) => String(ap.name || '').trim() === myName
+        );
+        if (myApprover?.signed) return false;
+      }
+      return true;
+    });
+  }, [approvalAlerts, assessments, profile.name, profile.branchCode]);
+
+  // 결재자 기기에서 새 결재요청 수신 시 실시간 토스트·진동·모바일 푸시 알림 및 아이콘 배지 반영
+  useEffect(() => {
+    if (isPublicSurveyMode) return;
+    const totalBadge = branchSurveyCount + myPendingApprovalAlerts.length;
+    if (notifPermission === 'granted') {
+      applyHomeIconBadge(totalBadge);
+    }
+
+    myPendingApprovalAlerts.forEach((req) => {
+      if (seenApprovalAlertIdsRef.current.has(req.id)) return;
+      seenApprovalAlertIdsRef.current.add(req.id);
+
+      showToast(
+        `🔔 [결재요청] ${req.requesterName}님이 "${req.assessmentTitle}" 결재를 요청했습니다.`,
+        'info'
+      );
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate([200, 100, 200]);
+      }
+      if (notifPermission === 'granted' && swRegRef.current?.showNotification) {
+        swRegRef.current
+          .showNotification('위험성평가 결재요청 도착', {
+            body: `[${req.branchName}] ${req.requesterName}(${req.requesterPosition})님이 "${req.assessmentTitle}" 결재를 요청했습니다.`,
+            icon: '/icon-192.png',
+            badge: '/icon-192.png',
+            tag: `approval-req-${req.assessmentId}`,
+          })
+          .catch(() => {});
+      }
+    });
+  }, [myPendingApprovalAlerts, branchSurveyCount, notifPermission, isPublicSurveyMode]);
+
+  // [기능 1] 위험성평가(등록) 체크 항목 선택 삭제
+  const handleDeleteSelectedDraftItems = () => {
+    if (selectedDraftItemIds.length === 0) {
+      showToast('삭제할 행을 체크박스로 선택해주세요.', 'error');
+      return;
+    }
+    const idsToDelete = [...selectedDraftItemIds];
+    setConfirmModal({
+      title: '등록 항목 선택 삭제',
+      message: `선택한 ${idsToDelete.length}건의 위험요인 행을 삭제하시겠습니까?`,
+      onConfirm: () => {
+        const idSet = new Set(idsToDelete);
+        setRegDraft((prev) => ({
+          ...prev,
+          items: prev.items.filter((it) => !idSet.has(it.id)),
+        }));
+        setSelectedDraftItemIds([]);
+        setConfirmModal(null);
+        showToast(`선택한 ${idsToDelete.length}개 행이 삭제되었습니다.`, 'success');
+      },
+    });
+  };
+
+  // [기능 2 & 3] 위험성평가(결과) / 선택하기 문서 선택 삭제
+  const handleDeleteSelectedAssessment = () => {
+    if (!activeAssessment) {
+      showToast('삭제할 위험성평가 문서를 먼저 선택(V)해주세요.', 'error');
+      return;
+    }
+    const target = activeAssessment;
+    setConfirmModal({
+      title: '위험성평가 문서 삭제',
+      message: `"${target.title}" 문서를 영구 삭제하시겠습니까?`,
+      onConfirm: async () => {
+        seededRef.current.assessments = true;
+        await markCollectionSeeded('assessmentsSeeded');
+        const remaining = assessments.filter((a) => a.id !== target.id);
+        setAssessments(remaining);
+        setActiveAssessmentId(remaining[0]?.id || '');
+        setConfirmModal(null);
+        await deleteDocFromCloud('assessments', target.id);
+        showToast(`"${target.title}" 문서가 삭제되었습니다.`, 'success');
+      },
+    });
+  };
+
+  // [기능 4] 인쇄/공유 화면에서 결재자에게 결재요청 알람 발송
+  const handleRequestApproval = async () => {
+    if (!activeAssessment) {
+      showToast('결재요청할 문서를 선택해주세요.', 'error');
+      return;
+    }
+    const approvers = activeAssessment.approvers || [];
+    if (approvers.length === 0) {
+      showToast('지정된 결재자가 없습니다. 먼저 결재선을 지정해주세요.', 'error');
+      setPage('approval_line');
+      return;
+    }
+    const pendingApprovers = approvers.filter((ap) => !ap.signed);
+    if (pendingApprovers.length === 0) {
+      showToast('모든 결재자의 결재가 이미 완료되었습니다.', 'info');
+      return;
+    }
+
+    const reqId = `apreq-${activeAssessment.id}-${Date.now()}`;
+    const reqPayload = {
+      id: reqId,
+      assessmentId: activeAssessment.id,
+      assessmentTitle: activeAssessment.title,
+      branchCode: activeAssessment.branchCode || profile.branchCode,
+      branchName: activeAssessment.branchName || profile.branch,
+      requesterName: profile.name,
+      requesterPosition: profile.position,
+      targetApprovers: pendingApprovers.map((ap) => ({
+        id: ap.id,
+        name: ap.name,
+        position: ap.position,
+      })),
+      createdAt: formatNowDateTime(),
+      readBy: [],
+    };
+
+    const ok = await syncDocToCloud('approvalRequests', reqId, reqPayload);
+    const names = pendingApprovers.map((ap) => `${ap.name}(${ap.position})`).join(', ');
+    showToast(
+      ok
+        ? `🔔 ${names}님께 결재요청 알람을 보냈습니다.`
+        : '결재요청 저장에 실패했습니다. 네트워크 상태를 확인해주세요.',
+      ok ? 'success' : 'error'
+    );
+  };
+
+  // 결재요청 알람 확인(읽음 처리)
+  const handleMarkApprovalAlertRead = async (req) => {
+    const myName = String(profile.name || '').trim();
+    if (!myName || !req?.id) return;
+    const nextReadBy = Array.from(new Set([...(req.readBy || []), myName]));
+    setApprovalAlerts((prev) =>
+      prev.map((a) => (a.id === req.id ? { ...a, readBy: nextReadBy } : a))
+    );
+    await syncDocToCloud('approvalRequests', req.id, { readBy: nextReadBy });
+  };
+
+  /* ---------------- 비즈니스 액션 핸들러 ---------------- */
   /* ---------------- 비즈니스 액션 핸들러 ---------------- */
   const handleBranchCodeChange = (val) => {
     const clean = val.replace(/\s+/g, '');
