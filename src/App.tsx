@@ -5166,10 +5166,17 @@ const deleteDocFromCloud = async (colName, docId) => {
             <div>
               <DarkHeader
                 title="위험성평가 (결과)"
-                showHomeBtn
-                onGoHome={() => setPage('menu')}
+                rightAction={
+                  <button
+                    type="button"
+                    onClick={handleDeleteSelectedAssessment}
+                    className="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold inline-flex items-center gap-1 shadow-sm transition whitespace-nowrap"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>선택삭제</span>
+                  </button>
+                }
               />
-
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div className="flex items-center gap-1.5">
                   <span className="px-2.5 py-1.5 rounded-lg bg-[#0A3244] text-white font-bold text-xs">년</span>
