@@ -2653,7 +2653,7 @@ const deleteDocFromCloud = async (colName, docId) => {
       setIsSubmittingSurvey(false);
     }
   };
-// 청취조사표 선택 항목 영구 삭제 (클라우드 동기화)
+// 청취조사표 선택 항목 영구 삭제 (소프트 삭제 + 삭제 ID 이중 기록)
   const handleDeleteSelectedSurveys = () => {
     if (selectedSurveyIds.length === 0) {
       showToast('삭제할 청취조사표를 체크박스로 선택해주세요.', 'error');
@@ -2665,16 +2665,15 @@ const deleteDocFromCloud = async (colName, docId) => {
       message: `선택한 ${idsToDelete.length}건의 청취조사표를 영구 삭제하시겠습니까?`,
       onConfirm: async () => {
         seededRef.current.surveys = true;
-        await markCollectionSeeded('surveysSeeded');
         const idSet = new Set(idsToDelete.map(String));
+        idsToDelete.forEach((id) => deletedSurveyIdsRef.current.add(String(id)));
+        writeLocalDeletedSurveyIds(deletedSurveyIdsRef.current);
         setSurveys((prev) => prev.filter((s) => !idSet.has(String(s.id))));
         setSelectedSurveyIds([]);
         setConfirmModal(null);
-        await Promise.all(
-          idsToDelete.map((id) => deleteDocFromCloud('surveys', id))
-        );
+        await softDeleteSurveysInCloud(idsToDelete);
         showToast(
-          `선택한 ${idsToDelete.length}건의 청취조사표가 삭제되었습니다.`,
+          `선택한 ${idsToDelete.length}건의 청취조사표가 영구 삭제되었습니다.`,
           'success'
         );
       },
