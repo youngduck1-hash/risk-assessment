@@ -1279,13 +1279,17 @@ export default function App() {
     branchUsers: false,
     versionHistory: false,
   });
-  const debounceTimersRef = useRef({});
+ const debounceTimersRef = useRef({});
   const deletedRegIdsRef = useRef(readLocalDeletedRegIds());
+  const deletedSurveyIdsRef = useRef(readLocalDeletedSurveyIds());
 
   // 핵심 도메인 상태
   const [branchUsers, setBranchUsers] = useState(INITIAL_BRANCH_USERS);
   const [regulations, setRegulations] = useState(() => readLocalRegulations());
-  const [surveys, setSurveys] = useState(INITIAL_SURVEYS);
+  const [surveys, setSurveys] = useState(() => {
+    const deleted = readLocalDeletedSurveyIds();
+    return INITIAL_SURVEYS.filter((s) => !deleted.has(String(s.id)));
+  });
   const [assessments, setAssessments] = useState(INITIAL_ASSESSMENTS);
   const [versionHistory, setVersionHistory] = useState(INITIAL_VERSION_HISTORY);
   const [surveyShareUrl, setSurveyShareUrl] = useState(() => {
