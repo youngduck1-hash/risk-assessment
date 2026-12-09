@@ -4463,15 +4463,16 @@ export default function App() {
               />
 
               <div className="overflow-x-auto rounded-xl border border-slate-300 mb-4">
-                <table className="w-full text-xs border-collapse">
+                <table className="w-full table-fixed text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-200 text-slate-900 text-center font-extrabold">
-                      <th className="p-2 w-10">선택</th>
-                      <th className="p-2 w-24">장소</th>
-                      <th className="p-2 w-24">재해유형</th>
-                      <th className="p-2">제목</th>
-                      <th className="p-2 w-16">사진</th>
+                      <th className="py-2 px-1 w-9 md:w-10">선택</th>
+                      <th className="py-2 px-1 w-[68px] md:w-24">장소</th>
+                      <th className="py-2 px-1 w-[60px] md:w-24">재해유형</th>
+                      <th className="py-2 px-1.5 w-auto">제목</th>
+                      <th className="py-2 px-1 w-14 md:w-16">사진</th>
                     </tr>
+                  </thead>
                   </thead>
                   <tbody>
                     {surveys.length === 0 ? (
