@@ -5117,8 +5117,11 @@ const deleteDocFromCloud = async (colName, docId) => {
                                 setRegDraft((prev) => ({
                                   ...prev,
                                   items: prev.items.filter((it) => it.id !== row.id),
-                                }))
-                              }
+                               }));
+                                setSelectedDraftItemIds((prev) =>
+                                  prev.filter((id) => id !== row.id)
+                                );
+                              }}
                               className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"
                             >
                               <Trash2 className="w-4 h-4" />
