@@ -4855,6 +4855,22 @@ const deleteDocFromCloud = async (colName, docId) => {
                 <table className="w-full min-w-[1440px] text-xs border-collapse bg-white">
                   <thead>
                     <tr className="bg-[#0A3244] text-white text-center">
+                      <th className="p-2 border border-slate-600 w-11">
+                        <input
+                          type="checkbox"
+                          title="전체 선택"
+                          checked={
+                            regDraft.items.length > 0 &&
+                            selectedDraftItemIds.length === regDraft.items.length
+                          }
+                          onChange={(e) =>
+                            setSelectedDraftItemIds(
+                              e.target.checked ? regDraft.items.map((it) => it.id) : []
+                            )
+                          }
+                          className="w-4 h-4 accent-blue-500 cursor-pointer align-middle"
+                        />
+                      </th>
                       <th className="p-2 border border-slate-600 w-10">NO</th>
                       <th className="p-2 border border-slate-600 w-32">재해유형</th>
                       <th className="p-2 border border-slate-600 w-40">장소</th>
