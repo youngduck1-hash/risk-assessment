@@ -1001,24 +1001,37 @@ const MenuTileIcon = ({ src, alt, fallbackIcon: FallbackIcon, iconBg }) => {
   );
 };
 
-const DarkHeader = ({ title, subtitle, showHomeBtn, onGoHome, iconSrc, badgeCount = 0 }) => (
+const DarkHeader = ({
+  title,
+  subtitle,
+  showHomeBtn,
+  onGoHome,
+  iconSrc,
+  badgeCount = 0,
+  rightAction = null,
+}) => (
   <div className="bg-[#0A3244] text-white rounded-2xl px-4 py-3.5 mb-4 shadow-md relative text-center">
-    <div className="flex items-center justify-center gap-2.5">
+    <div className="flex items-center justify-center gap-2.5 px-14 sm:px-0">
       {iconSrc !== undefined && (
         <SafeBrandIcon src={iconSrc} sizeClass="w-9 h-9" badgeCount={badgeCount} />
       )}
       <h1 className="text-lg sm:text-xl font-black tracking-tight">{title}</h1>
     </div>
     {subtitle && <p className="text-[11px] sm:text-xs text-sky-200 mt-1">{subtitle}</p>}
-    {showHomeBtn && onGoHome && (
-      <button
-        type="button"
-        onClick={onGoHome}
-        className="absolute right-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold inline-flex items-center gap-1 transition"
-      >
-        <Home className="w-3.5 h-3.5" />
-        <span>홈</span>
-      </button>
+    {rightAction ? (
+      <div className="absolute right-3 top-1/2 -translate-y-1/2">{rightAction}</div>
+    ) : (
+      showHomeBtn &&
+      onGoHome && (
+        <button
+          type="button"
+          onClick={onGoHome}
+          className="absolute right-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold inline-flex items-center gap-1 transition"
+        >
+          <Home className="w-3.5 h-3.5" />
+          <span>홈</span>
+        </button>
+      )
     )}
   </div>
 );
