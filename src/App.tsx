@@ -421,7 +421,6 @@ const writeLocalDeletedSurveyIds = (idSet) => {
   }
 };
 
-const REG_STORAGE_KEY = 'eland_cso_regulations_v2';
 const writeDeviceProfile = (prof) => {
   try {
     if (!prof || !prof.branchCode || !prof.name?.trim()) return;
