@@ -4169,7 +4169,27 @@ export default function App() {
                 showHomeBtn
                 onGoHome={() => setPage('menu')}
               />
-
+{/* 청취조사표 건수 표시 + 선택 삭제 버튼 */}
+              <div className="flex items-center justify-between gap-2 mb-2.5 px-1">
+                <span className="text-xs font-extrabold text-slate-700">
+                  전체 <strong className="text-blue-700">{surveys.length}건</strong> · 선택{' '}
+                  <strong className="text-red-600">{selectedSurveyIds.length}건</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDeleteSelectedSurveys}
+                  className={`px-3 py-1.5 rounded-lg font-extrabold text-xs inline-flex items-center gap-1 transition shadow-sm ${
+                    selectedSurveyIds.length > 0
+                      ? 'bg-red-600 hover:bg-red-700 text-white'
+                      : 'bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-200'
+                  }`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>
+                    선택 삭제{selectedSurveyIds.length > 0 ? ` (${selectedSurveyIds.length})` : ''}
+                  </span>
+                </button>
+              </div>
               <div className="rounded-xl border border-slate-300 bg-white shadow-sm overflow-hidden mb-4">
                 <table
                   className="w-full border-collapse"
