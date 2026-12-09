@@ -4462,89 +4462,122 @@ export default function App() {
                 onGoHome={() => setPage("menu")}
               />
 
-              <div className="overflow-x-auto rounded-xl border border-slate-300 mb-4">
-                <table className="w-full table-fixed text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-slate-200 text-slate-900 text-center font-extrabold">
-                      <th className="py-2 px-1 w-9 md:w-10">선택</th>
-                      <th className="py-2 px-1 w-[68px] md:w-24">장소</th>
-                      <th className="py-2 px-1 w-[60px] md:w-24">재해유형</th>
-                      <th className="py-2 px-1.5 w-auto">제목</th>
-                      <th className="py-2 px-1 w-14 md:w-16">사진</th>
-                    </tr>
-                  </thead>
-                  </thead>
-                  <tbody>
-                    {surveys.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={5}
-                          className="p-6 text-center text-slate-400"
-                        >
-                          접수된 청취조사표가 없습니다.
-                        </td>
-                      </tr>
-                    ) : (
-                      surveys.map((s) => (
-                        <tr
+             <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden mb-4">
+                {/* 상단 전체 선택 바 */}
+                <div className="flex items-center justify-between px-3.5 py-2.5 bg-slate-100 border-b border-slate-200">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={
+                        surveys.length > 0 &&
+                        selectedSurveyIds.length === surveys.length
+                      }
+                      onChange={(e) =>
+                        setSelectedSurveyIds(
+                          e.target.checked ? surveys.map((s) => s.id) : []
+                        )
+                      }
+                      className="w-4 h-4 rounded accent-blue-600 cursor-pointer"
+                    />
+                    <span className="text-xs font-extrabold text-slate-800">
+                      전체 선택 ({selectedSurveyIds.length}/{surveys.length}건)
+                    </span>
+                  </label>
+                  <span className="text-[11px] font-medium text-slate-500">
+                    항목 터치 시 선택
+                  </span>
+                </div>
+
+                {/* 목록 본문 (2단 카드형) */}
+                {surveys.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-400">
+                    접수된 청취조사표가 없습니다.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-200">
+                    {surveys.map((s) => {
+                      const isChecked = selectedSurveyIds.includes(s.id);
+                      const toggleCheck = () =>
+                        setSelectedSurveyIds((prev) =>
+                          prev.includes(s.id)
+                            ? prev.filter((id) => id !== s.id)
+                            : [...prev, s.id]
+                        );
+
+                      return (
+                        <div
                           key={s.id}
-                          className="border-t border-slate-200 text-center hover:bg-slate-50"
+                          onClick={toggleCheck}
+                          className={`p-3.5 transition-colors cursor-pointer ${
+                            isChecked
+                              ? "bg-blue-50/60"
+                              : "bg-white hover:bg-slate-50"
+                          }`}
                         >
-                          <td className="p-2">
-                            <input
-                              type="checkbox"
-                              checked={selectedSurveyIds.includes(s.id)}
-                              onChange={(e) =>
-                                setSelectedSurveyIds((prev) =>
-                                  e.target.checked
-                                    ? [...prev, s.id]
-                                    : prev.filter((id) => id !== s.id)
-                                )
-                              }
-                            />
-                          </td>
-                          <td className="p-2 font-semibold">
-                            <div>{s.location}</div>
-                            {(s.branchName || s.source === "qr_domain") && (
-                              <div className="flex items-center justify-center gap-1 mt-0.5 flex-wrap">
-                                {s.branchName && (
-                                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">
-                                    {s.branchName}
-                                  </span>
-                                )}
-                                {s.source === "qr_domain" && (
-                                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-extrabold">
-                                    QR접수
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </td>
-                          <td className="p-2 text-blue-700 font-bold">
-                            {s.hazardType}
-                          </td>
-                          <td className="p-2 text-left font-bold text-slate-800">
-                            {s.title}
-                          </td>
-                          <td className="p-2">
-                            {s.photo ? (
-                              <img
-                                src={s.photo}
-                                alt="현장"
-                                onClick={() => setZoomPhoto(s.photo)}
-                                className="w-10 h-10 object-cover rounded mx-auto cursor-pointer border"
+                          {/* 1행: 체크박스 + 장소/지점/QR접수 배지 + 재해유형 */}
+                          <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100">
+                            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={toggleCheck}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-4 h-4 rounded accent-blue-600 shrink-0 cursor-pointer"
                               />
-                            ) : (
-                              <span className="text-[10px] text-slate-400">
-                                없음
+                              <span className="text-xs font-extrabold text-slate-800">
+                                {s.location || "장소 미입력"}
                               </span>
-                            )}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+                              {s.branchName && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold border border-slate-200">
+                                  {s.branchName}
+                                </span>
+                              )}
+                              {s.source === "qr_domain" && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-extrabold">
+                                  QR접수
+                                </span>
+                              )}
+                            </div>
+
+                            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold shrink-0 whitespace-nowrap">
+                              {s.hazardType || "미분류"}
+                            </span>
+                          </div>
+
+                          {/* 2행: 넓은 제목 + 오른쪽 사진 */}
+                          <div className="flex items-start justify-between gap-3 pl-6">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[10px] font-semibold text-slate-400 mb-0.5">
+                                제목 (위험요인)
+                              </p>
+                              <p className="text-sm font-bold text-slate-900 leading-relaxed break-keep">
+                                {s.title || "제목 없음"}
+                              </p>
+                            </div>
+
+                            <div className="shrink-0">
+                              {s.photo ? (
+                                <img
+                                  src={s.photo}
+                                  alt="현장"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setZoomPhoto(s.photo);
+                                  }}
+                                  className="w-16 h-16 object-cover rounded-lg cursor-pointer border border-slate-200 shadow-sm"
+                                />
+                              ) : (
+                                <div className="w-16 h-16 rounded-lg bg-slate-50 border border-dashed border-slate-200 flex items-center justify-center text-[10px] text-slate-400">
+                                  없음
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <button
