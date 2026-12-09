@@ -1409,7 +1409,12 @@ export default function App() {
   const [activeAssessmentId, setActiveAssessmentId] = useState(INITIAL_ASSESSMENTS[0].id);
   const [staffSearch, setStaffSearch] = useState('');
   const [draggingStaff, setDraggingStaff] = useState(null);
-
+const [staffSearch, setStaffSearch] = useState('');
+  const [draggingStaff, setDraggingStaff] = useState(null);
+  const [selectedDraftItemIds, setSelectedDraftItemIds] = useState([]);
+  const [approvalAlerts, setApprovalAlerts] = useState([]);
+  const seenApprovalAlertIdsRef = useRef(new Set());
+  
   // 모달 & 알림 상태
   const [toast, setToast] = useState(null);
   const [confirmModal, setConfirmModal] = useState(null);
