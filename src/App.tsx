@@ -4900,7 +4900,21 @@ const deleteDocFromCloud = async (colName, docId) => {
                       const grade = calcGrade(row.beforeFreq, row.beforeSev);
 
                       return (
-                        <tr key={row.id} className="border-t border-slate-200 align-top">
+             <tr key={row.id} className="border-t border-slate-200 align-top">
+                          <td className="p-2 border border-slate-200 text-center align-middle">
+                            <input
+                              type="checkbox"
+                              checked={selectedDraftItemIds.includes(row.id)}
+                              onChange={(e) =>
+                                setSelectedDraftItemIds((prev) =>
+                                  e.target.checked
+                                    ? [...prev, row.id]
+                                    : prev.filter((id) => id !== row.id)
+                                )
+                              }
+                              className="w-4 h-4 accent-blue-600 cursor-pointer"
+                            />
+                          </td>
                           <td className="p-2 border border-slate-200 text-center font-bold">{idx + 1}</td>
                           <td className="p-1.5 border border-slate-200 space-y-1">
                             <select
