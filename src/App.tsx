@@ -4769,9 +4769,10 @@ const deleteDocFromCloud = async (colName, docId) => {
                   <button
                     type="button"
                     onClick={handleDeleteSelectedDraftItems}
-                    className="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold inline-flex items-center gap-1 shadow-sm transition whitespace-nowrap"
+                    style={{ backgroundColor: '#DC2626', color: '#FFFFFF' }}
+                    className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold inline-flex items-center gap-1 shadow-md transition whitespace-nowrap"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       선택삭제{selectedDraftItemIds.length > 0 ? `(${selectedDraftItemIds.length})` : ''}
                     </span>
