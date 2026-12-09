@@ -4749,82 +4749,106 @@ const deleteDocFromCloud = async (colName, docId) => {
             </div>
           )}
 
-          {/* ==================== PAGE 10: 위험성평가 (등록) ==================== */}
+{/* ==================== PAGE 10: 위험성평가 (등록) ==================== */}
           {page === 'risk_register' && (
             <div>
               <DarkHeader
                 title="위험성평가 (등록)"
                 subtitle="장소·위험요인·현재안전보건조치 확대 입력 및 조치(전·후) 사진 등록을 지원합니다."
-                showHomeBtn
-                onGoHome={() => setPage('menu')}
+                rightAction={
+                  <button
+                    type="button"
+                    onClick={handleDeleteSelectedDraftItems}
+                    className="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold inline-flex items-center gap-1 shadow-sm transition whitespace-nowrap"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>
+                      선택삭제{selectedDraftItemIds.length > 0 ? `(${selectedDraftItemIds.length})` : ''}
+                    </span>
+                  </button>
+                }
               />
 
-              <div className="flex flex-wrap items-center gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200 mb-3">
-                <span className="px-3 py-1.5 rounded-lg bg-[#0A3244] text-white font-bold text-xs">년</span>
-                <input
-                  type="number"
-                  value={regDraft.year}
-                  onChange={(e) => setRegDraft({ ...regDraft, year: Number(e.target.value) })}
-                  className="w-20 border-2 border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-xs"
-                />
-                <span className="px-3 py-1.5 rounded-lg bg-[#0A3244] text-white font-bold text-xs">월</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={12}
-                  value={regDraft.startMonth}
-                  onChange={(e) => setRegDraft({ ...regDraft, startMonth: Number(e.target.value) })}
-                  className="w-14 border-2 border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-xs"
-                />
-                <span className="font-black">~</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={12}
-                  value={regDraft.endMonth}
-                  onChange={(e) => setRegDraft({ ...regDraft, endMonth: Number(e.target.value) })}
-                  className="w-14 border-2 border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-xs"
-                />
-                <span className="px-3 py-1.5 rounded-lg bg-[#0A3244] text-white font-bold text-xs">타이틀</span>
-                <input
-                  type="text"
-                  value={regDraft.title}
-                  onChange={(e) => setRegDraft({ ...regDraft, title: e.target.value })}
-                  className="flex-1 min-w-[200px] border-2 border-slate-300 rounded-lg px-3 py-1.5 font-extrabold text-xs"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setRegDraft((prev) => ({
-                      ...prev,
-                      items: [
-                        ...prev.items,
-                        {
-                          id: `draft-${Date.now()}`,
-                          hazardType: '전도(넘어짐)',
-                          customHazard: '',
-                          location: '',
-                          title: '',
-                          currentMeasure: '',
-                          beforeFreq: 1,
-                          beforeSev: 1,
-                          beforePhoto: '',
-                          countermeasure: '',
-                          dueDate: formatToday(),
-                          manager: profile.position,
-                          actionDate: '',
-                          afterFreq: 1,
-                          afterSev: 1,
-                          afterPhoto: '',
-                        },
-                      ],
-                    }))
-                  }
-                  className="px-3.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white font-extrabold text-xs inline-flex items-center gap-1"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>행 추가</span>
-                </button>
+              <div className="space-y-2 p-3 rounded-2xl bg-slate-50 border border-slate-200 mb-3">
+                {/* 첫째줄: 위험성평가(결과)와 동일한 년 / 월 규격 */}
+                <div className="flex items-center gap-1.5">
+                  <span className="px-2.5 py-1.5 rounded-lg bg-[#0A3244] text-white font-bold text-xs shrink-0">
+                    년
+                  </span>
+                  <input
+                    type="number"
+                    value={regDraft.year}
+                    onChange={(e) => setRegDraft({ ...regDraft, year: Number(e.target.value) })}
+                    className="w-16 border-2 border-slate-300 rounded-lg px-1.5 py-1 text-center font-bold text-xs bg-white"
+                  />
+                  <span className="px-2.5 py-1.5 rounded-lg bg-[#0A3244] text-white font-bold text-xs shrink-0">
+                    월
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={12}
+                    value={regDraft.startMonth}
+                    onChange={(e) => setRegDraft({ ...regDraft, startMonth: Number(e.target.value) })}
+                    className="w-11 border-2 border-slate-300 rounded-lg px-1 py-1 text-center font-bold text-xs bg-white"
+                  />
+                  <span className="font-bold">~</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={12}
+                    value={regDraft.endMonth}
+                    onChange={(e) => setRegDraft({ ...regDraft, endMonth: Number(e.target.value) })}
+                    className="w-11 border-2 border-slate-300 rounded-lg px-1 py-1 text-center font-bold text-xs bg-white"
+                  />
+                </div>
+
+                {/* 둘째줄: 타이틀 + 제목 입력창 + 행 추가 버튼 */}
+                <div className="flex items-center gap-1.5">
+                  <span className="px-2.5 py-1.5 rounded-lg bg-[#0A3244] text-white font-bold text-xs shrink-0">
+                    타이틀
+                  </span>
+                  <input
+                    type="text"
+                    value={regDraft.title}
+                    onChange={(e) => setRegDraft({ ...regDraft, title: e.target.value })}
+                    placeholder="제목 입력"
+                    className="flex-1 min-w-0 border-2 border-slate-300 rounded-lg px-2.5 py-1.5 font-extrabold text-xs bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRegDraft((prev) => ({
+                        ...prev,
+                        items: [
+                          ...prev.items,
+                          {
+                            id: `draft-${Date.now()}`,
+                            hazardType: '전도(넘어짐)',
+                            customHazard: '',
+                            location: '',
+                            title: '',
+                            currentMeasure: '',
+                            beforeFreq: 1,
+                            beforeSev: 1,
+                            beforePhoto: '',
+                            countermeasure: '',
+                            dueDate: formatToday(),
+                            manager: profile.position,
+                            actionDate: '',
+                            afterFreq: 1,
+                            afterSev: 1,
+                            afterPhoto: '',
+                          },
+                        ],
+                      }))
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white font-extrabold text-xs inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>행 추가</span>
+                  </button>
+                </div>
               </div>
 
               <div className="overflow-x-auto rounded-xl border border-slate-300 mb-4">
