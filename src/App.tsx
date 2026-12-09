@@ -1546,9 +1546,7 @@ export default function App() {
   // 4) 청취조사표 건수 변경 시 홈화면 아이콘 배지·신규 알림·파비콘 실시간 동기화
   useEffect(() => {
     if (notifPermission === "granted") {
-      applyHomeIconBadge(branchSurveyCount);
-
-      if (
+          if (
         prevSurveyRef.current &&
         prevSurveyRef.current.branch === profile.branchCode &&
         branchSurveyCount > prevSurveyRef.current.count &&
