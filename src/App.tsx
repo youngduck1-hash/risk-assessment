@@ -2033,15 +2033,27 @@ export default function App() {
       );
 
       // (5) 버전업 히스토리
+      // (5) 버전업 히스토리 (새 릴리즈 · GitHub 커밋 자동 감지 및 클라우드 반영)
+      const autoSyncedVerIds = new Set();
       unsubs.push(
         onSnapshot(
           collection(db, 'artifacts', APP_ID, 'public', 'data', 'versionHistory'),
           (snap) => {
+            const gitSha =
+              (typeof process !== 'undefined' && process.env?.REACT_APP_VERCEL_GIT_COMMIT_SHA) || '';
+            const gitMsg =
+              (typeof process !== 'undefined' && process.env?.REACT_APP_VERCEL_GIT_COMMIT_MESSAGE) || '';
+
             if (snap.empty) {
               if (!seededRef.current.versionHistory) {
                 seededRef.current.versionHistory = true;
                 markCollectionSeeded('versionHistorySeeded');
-                INITIAL_VERSION_HISTORY.forEach((it) => syncDocToCloud('versionHistory', it.id, it));
+                INITIAL_VERSION_HISTORY.forEach((it, idx) =>
+                  syncDocToCloud('versionHistory', it.id, {
+                    ...it,
+                    ...(idx === 0 && gitSha ? { commitSha: gitSha } : {}),
+                  })
+                );
               } else {
                 setVersionHistory([]);
               }
@@ -2051,17 +2063,66 @@ export default function App() {
               seededRef.current.versionHistory = true;
               markCollectionSeeded('versionHistorySeeded');
             }
-            setVersionHistory(
-              snap.docs
-                .map((d) => ({ ...d.data(), id: d.id }))
-                .sort((a, b) => {
-                  const cmpDate = String(b.date || '').localeCompare(String(a.date || ''));
-                  if (cmpDate !== 0) return cmpDate;
-                  return String(b.version || '').localeCompare(String(a.version || ''), undefined, {
-                    numeric: true,
-                  });
-                })
+
+            const docs = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+            const sorted = [...docs].sort((a, b) => {
+              const vCmp = compareSemVer(b.version, a.version);
+              if (vCmp !== 0) return vCmp;
+              return String(b.date || '').localeCompare(String(a.date || ''));
+            });
+            setVersionHistory(sorted);
+
+            const remoteIds = new Set(docs.map((d) => String(d.id)));
+            const remoteMaxVer = sorted[0]?.version || 'V0.0.0';
+
+            // 1) 코드(INITIAL_VERSION_HISTORY)에 새 버전이 추가되면 클라우드에 자동 등록
+            const newerBuiltins = INITIAL_VERSION_HISTORY.filter(
+              (v) =>
+                !remoteIds.has(String(v.id)) &&
+                !autoSyncedVerIds.has(String(v.id)) &&
+                compareSemVer(v.version, remoteMaxVer) > 0
             );
+            if (newerBuiltins.length > 0) {
+              newerBuiltins.forEach((v, idx) => {
+                autoSyncedVerIds.add(String(v.id));
+                syncDocToCloud('versionHistory', v.id, {
+                  ...v,
+                  ...(idx === 0 && gitSha ? { commitSha: gitSha } : {}),
+                });
+              });
+              return;
+            }
+
+            // 2) GitHub 커밋만으로 배포 시 끝자리 버전(+0.0.1)과 커밋 메시지 자동 기록
+            if (gitSha) {
+              const gitDocId = `ver-git-${gitSha.slice(0, 7)}`;
+              const alreadyRecorded =
+                remoteIds.has(gitDocId) ||
+                autoSyncedVerIds.has(gitDocId) ||
+                docs.some((d) => d.commitSha === gitSha);
+
+              if (!alreadyRecorded) {
+                autoSyncedVerIds.add(gitDocId);
+                const nextAutoVer = bumpPatchVersion(remoteMaxVer);
+                const firstLine = String(gitMsg).split('\n')[0].trim();
+                const autoTitle =
+                  firstLine && !/^update\s+app\.tsx$/i.test(firstLine)
+                    ? firstLine
+                    : '시스템 기능 개선 및 오류 수정 (자동 배포)';
+                syncDocToCloud('versionHistory', gitDocId, {
+                  id: gitDocId,
+                  version: nextAutoVer,
+                  date: formatToday(),
+                  title: autoTitle,
+                  author: '자동배포(GitHub)',
+                  commitSha: gitSha,
+                  notes: [
+                    firstLine ? `변경 내역: ${firstLine}` : '최신 코드 자동 빌드 및 배포 반영',
+                    `배포 커밋 ID: ${gitSha.slice(0, 7)}`,
+                  ],
+                });
+              }
+            }
           },
           onSubError('버전히스토리')
         )
