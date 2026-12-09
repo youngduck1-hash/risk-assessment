@@ -3326,7 +3326,53 @@ const deleteDocFromCloud = async (colName, docId) => {
             {page !== 'login' && <SectorQuickBar currentPage={page} onNavigate={setPage} />}
           </>
         )}
-
+{/* 결재자 전용 실시간 결재요청 알람 배너 */}
+        {!isPublicSurveyMode && myPendingApprovalAlerts.length > 0 && (
+          <div className="mb-3 space-y-2 no-print">
+            {myPendingApprovalAlerts.map((req) => (
+              <div
+                key={req.id}
+                className="rounded-2xl bg-amber-50 border-2 border-amber-400 p-3 shadow-md flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-black text-amber-900">
+                    <Bell className="w-4 h-4 text-red-600 animate-bounce shrink-0" />
+                    <span>결재요청 알람 도착</span>
+                  </div>
+                  <div className="text-xs font-extrabold text-slate-900 truncate mt-0.5">
+                    {req.assessmentTitle}
+                  </div>
+                  <div className="text-[11px] text-slate-600">
+                    요청자: {req.requesterName} ({req.requesterPosition}) · {req.createdAt}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveAssessmentId(req.assessmentId);
+                      handleMarkApprovalAlertRead(req);
+                      setPage('print_share');
+                      setShowApprovalModal(true);
+                    }}
+                    className="px-2.5 py-2 rounded-xl bg-[#253BFF] hover:bg-[#1a2ee0] text-white font-extrabold text-[11px] shadow-sm whitespace-nowrap"
+                  >
+                    결재하기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMarkApprovalAlertRead(req)}
+                    className="p-1.5 rounded-lg bg-white hover:bg-amber-100 text-slate-500 border border-amber-200"
+                    title="알람 닫기"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+                
         {/* 메인 카드 컨테이너 */}
         <div className="bg-white rounded-[26px] border-2 border-slate-300 shadow-lg p-4 sm:p-5 print-container">
           {/* ==================== PAGE 2: 로그인 ==================== */}
