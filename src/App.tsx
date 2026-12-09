@@ -1003,25 +1003,6 @@ const MenuTileIcon = ({ src, alt, fallbackIcon: FallbackIcon, iconBg }) => {
 
 
 
-const SectorQuickBar = ({ currentPage, onNavigate }) => {
-  const sectors = [
-    { id: 'menu', label: '홈화면', icon: Home, match: ['menu'] },
-    { id: 'regulations', label: '1.실시규정', icon: FileText, match: ['regulations'] },
-    {
-      id: 'survey_connect',
-      label: '2.청취조사표',
-      icon: ClipboardList,
-      match: ['survey_connect', 'survey_write', 'survey_select'],
-    },
-    { id: 'risk_register', label: '3.평가등록', icon: ClipboardCheck, match: ['risk_register'] },
-    { id: 'risk_results', label: '4.결과보기', icon: BarChart3, match: ['risk_results', 'risk_detail'] },
-    {
-      id: 'print_select',
-      label: '5.출력공유',
-      icon: Printer,
-      match: ['print_select', 'approval_line', 'print_share'],
-    },
-  ];
 const DarkHeader = ({
   title,
   subtitle,
@@ -1069,6 +1050,26 @@ const DarkHeader = ({
     </div>
   );
 };
+
+const SectorQuickBar = ({ currentPage, onNavigate }) => {
+  const sectors = [
+    { id: 'menu', label: '홈화면', icon: Home, match: ['menu'] },
+    { id: 'regulations', label: '1.실시규정', icon: FileText, match: ['regulations'] },
+    {
+      id: 'survey_connect',
+      label: '2.청취조사표',
+      icon: ClipboardList,
+      match: ['survey_connect', 'survey_write', 'survey_select'],
+    },
+    { id: 'risk_register', label: '3.평가등록', icon: ClipboardCheck, match: ['risk_register'] },
+    { id: 'risk_results', label: '4.결과보기', icon: BarChart3, match: ['risk_results', 'risk_detail'] },
+    {
+      id: 'print_select',
+      label: '5.출력공유',
+      icon: Printer,
+      match: ['print_select', 'approval_line', 'print_share'],
+    },
+  ];
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-1.5 mb-3 no-print">
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
