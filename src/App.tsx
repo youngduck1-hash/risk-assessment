@@ -5874,15 +5874,23 @@ const deleteDocFromCloud = async (colName, docId) => {
             </div>
           )}
 
-          {/* ==================== PAGE 15: 인쇄 / 공유 (전체 셀 직접수정 + 조치 전·후 사진) ==================== */}
+{/* ==================== PAGE 15: 인쇄 / 공유 (전체 셀 직접수정 + 조치 전·후 사진) ==================== */}
           {page === 'print_share' && activeAssessment && (
             <div>
               <div className="no-print">
                 <DarkHeader
                   title="인쇄 / 공유"
                   subtitle="A4 (횡) 2페이지 출력 · 모든 셀 텍스트 직접수정, 전자서명, 조치(전·후) 사진 등록 가능"
-                  showHomeBtn
-                  onGoHome={() => setPage('menu')}
+                  rightAction={
+                    <button
+                      type="button"
+                      onClick={handleRequestApproval}
+                      className="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-[#0A3244] text-[11px] font-black inline-flex items-center gap-1 shadow-sm transition whitespace-nowrap"
+                    >
+                      <Bell className="w-3.5 h-3.5" />
+                      <span>결재요청</span>
+                    </button>
+                  }
                 />
               </div>
 
