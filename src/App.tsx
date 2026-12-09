@@ -2283,7 +2283,7 @@ const deleteDocFromCloud = async (colName, docId) => {
         )
       );
 
-      // (7) 결재자별 등록 전자서명
+     // (7) 결재자별 등록 전자서명
       unsubs.push(
         onSnapshot(
           collection(db, 'artifacts', APP_ID, 'public', 'data', 'signatures'),
@@ -2296,6 +2296,20 @@ const deleteDocFromCloud = async (colName, docId) => {
             setSavedSignatures(map);
           },
           onSubError('전자서명')
+        )
+      );
+
+      // (8) 결재요청 실시간 알람 구독
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'artifacts', APP_ID, 'public', 'data', 'approvalRequests'),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => ({ ...d.data(), id: d.id }))
+              .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+            setApprovalAlerts(list);
+          },
+          onSubError('결재요청알람')
         )
       );
     };
