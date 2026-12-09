@@ -1,20 +1,12 @@
 {
-  "short_name": "위험성평가 CSO",
-  "name": "이랜드 위험성평가 안전관리 시스템 (CSO)",
+  "short_name": "위험성평가",
+  "name": "이랜드 위험성평가 안전관리",
   "icons": [
-    {
-      "src": "icon-192.png",
-      "type": "image/png",
-      "sizes": "192x192"
-    },
-    {
-      "src": "icon-512-remark.png",
-      "type": "image/png",
-      "sizes": "512x512"
-    }
+    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icon-512-remark.png", "type": "image/png", "sizes": "512x512" }
   ],
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
-  "theme_color": "#0F293A",
-  "background_color": "#0F293A"
+  "theme_color": "#0A3244",
+  "background_color": "#ffffff"
 }
