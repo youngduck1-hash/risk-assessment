@@ -1370,7 +1370,7 @@ export default function App() {
     return () => clearTimeout(t);
   }, [page]);
 
-  // 현재 접속 지점의 청취조사표 등록 건수
+ // 현재 지점 청취조사표 등록 건수 (전체 지점 합계를 원하면 surveys.length 만 사용)
   const branchSurveyCount = useMemo(() => {
     if (!Array.isArray(surveys)) return 0;
     return surveys.filter(
@@ -1378,93 +1378,138 @@ export default function App() {
     ).length;
   }, [surveys, profile.branchCode]);
 
-  // 신규 청취조사표 증가 감지용 참조값 (모바일 알림 발송)
-  const prevSurveyCountRef = useRef(null);
-
-  // 모바일 알림 권한 상태 (아이폰/안드로이드 홈화면 아이콘 배지 활성화용)
   const [notifPermission, setNotifPermission] = useState(() =>
-    typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
+    typeof Notification !== "undefined" ? Notification.permission : "unsupported"
   );
+  const swRegRef = useRef(null);
+  const prevSurveyRef = useRef(null);
 
-  // 모바일 홈화면 아이콘 배지 숫자 적용 헬퍼 (PWA Badging API)
-  const syncOsAppBadge = async (count) => {
+  // 1) 서비스 워커 등록 (아이폰·안드로이드 홈화면 아이콘 배지 필수)
+  useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then((reg) => {
+        swRegRef.current = reg;
+      })
+      .catch((err) => {
+        console.warn("ServiceWorker 등록 실패:", err);
+      });
+  }, []);
+
+  // 2) 홈화면 아이콘 오른쪽 상단 숫자 배지 적용 함수
+  const applyHomeIconBadge = async (count) => {
+    const safeCount = Math.max(0, Number(count) || 0);
     try {
-      if (typeof navigator === 'undefined') return;
-      if (count > 0 && typeof navigator.setAppBadge === 'function') {
-        await navigator.setAppBadge(count);
-      } else if (count <= 0 && typeof navigator.clearAppBadge === 'function') {
-        await navigator.clearAppBadge();
+      if (typeof navigator !== "undefined") {
+        if (safeCount > 0 && typeof navigator.setAppBadge === "function") {
+          await navigator.setAppBadge(safeCount);
+        } else if (
+          safeCount === 0 &&
+          typeof navigator.clearAppBadge === "function"
+        ) {
+          await navigator.clearAppBadge();
+        }
       }
-    } catch {
-      // 미지원 브라우저 또는 홈화면 미설치 환경 무시
+      if (swRegRef.current?.active) {
+        swRegRef.current.active.postMessage({
+          type: "SET_BADGE",
+          count: safeCount,
+        });
+      }
+    } catch (err) {
+      console.warn("아이콘 배지 적용 실패:", err);
     }
   };
 
-  // 모바일 아이콘 알림 배지 켜기 버튼 핸들러
+  // 3) [알림켜기] 버튼 터치 시 권한 요청 및 배지 즉시 반영
   const handleEnableMobileBadge = async () => {
-    if (typeof Notification === 'undefined') {
-      showToast('사파리/크롬에서 "홈 화면에 추가" 후 앱을 열어주세요.', 'info');
+    const isStandalone =
+      window.matchMedia?.("(display-mode: standalone)").matches ||
+      window.navigator?.standalone === true;
+
+    if (typeof Notification === "undefined") {
+      if (!isStandalone) {
+        showToast(
+          "사파리에서 [공유 → 홈 화면에 추가]로 설치한 앱에서 눌러주세요.",
+          "error"
+        );
+      } else {
+        showToast("현재 기기에서는 알림 배지를 지원하지 않습니다.", "info");
+      }
       return;
     }
+
     try {
       const result = await Notification.requestPermission();
       setNotifPermission(result);
-      if (result === 'granted') {
-        await syncOsAppBadge(branchSurveyCount);
+
+      if (result === "granted") {
+        await applyHomeIconBadge(branchSurveyCount);
+
+        if (swRegRef.current?.showNotification && branchSurveyCount > 0) {
+          swRegRef.current
+            .showNotification("위험성평가 알림 배지 켜짐", {
+              body: `[${profile.branch}] 현재 청취조사표 ${branchSurveyCount}건이 등록되어 있습니다.`,
+              icon: "/icon-192.png",
+              badge: "/icon-192.png",
+              tag: "survey-badge-alert",
+            })
+            .catch(() => {});
+        }
+
         showToast(
-          `모바일 아이콘 알림이 켜졌습니다. (현재 ${branchSurveyCount}건 표시)`,
-          'success'
+          `알림 허용 완료! 홈화면 아이콘에 ${branchSurveyCount}건이 표시됩니다.`,
+          "success"
         );
       } else {
-        showToast('알림을 허용해야 모바일 홈화면 아이콘에 숫자가 표시됩니다.', 'error');
+        showToast(
+          "알림이 거부되었습니다. 아이폰 [설정 → 알림 → 위험성평가]에서 허용해주세요.",
+          "error"
+        );
       }
     } catch {
-      showToast('알림 권한 설정 중 오류가 발생했습니다.', 'error');
+      showToast("알림 권한 요청 중 오류가 발생했습니다.", "error");
     }
   };
 
-  // 모바일 홈화면 아이콘 배지 + 신규 접수 알림 + 브라우저 파비콘(파랑 원 + 흰 숫자) 실시간 동기화
+  // 4) 청취조사표 건수 변경 시 홈화면 아이콘 배지·신규 알림·파비콘 실시간 동기화
   useEffect(() => {
-    // 1) 스마트폰 홈화면 앱 아이콘 오른쪽 상단 숫자 배지 동기화
-    syncOsAppBadge(branchSurveyCount);
+    if (notifPermission === "granted") {
+      applyHomeIconBadge(branchSurveyCount);
 
-    // 2) 청취조사표가 새로 등록(증가)되었을 때 모바일 알림 표시
-    if (
-      prevSurveyCountRef.current !== null &&
-      branchSurveyCount > prevSurveyCountRef.current &&
-      notifPermission === 'granted' &&
-      typeof Notification !== 'undefined'
-    ) {
-      try {
-        new Notification('새 청취조사표 등록', {
-          body: `[${profile.branchCode}] ${profile.branch} 청취조사표가 등록되었습니다. (현재 ${branchSurveyCount}건)`,
-          icon: customIconImg || '/icon-192.png',
-          badge: '/icon-192.png',
-          tag: 'cso-survey-badge',
-        });
-      } catch {
-        // 일부 모바일 브라우저 백그라운드 제약 무시
+      if (
+        prevSurveyRef.current &&
+        prevSurveyRef.current.branch === profile.branchCode &&
+        branchSurveyCount > prevSurveyRef.current.count &&
+        swRegRef.current?.showNotification
+      ) {
+        swRegRef.current
+          .showNotification("새 청취조사표 접수", {
+            body: `[${profile.branch}] 청취조사표가 새로 등록되었습니다. (총 ${branchSurveyCount}건)`,
+            icon: "/icon-192.png",
+            badge: "/icon-192.png",
+            tag: "survey-badge-alert",
+          })
+          .catch(() => {});
       }
     }
-    prevSurveyCountRef.current = branchSurveyCount;
+    prevSurveyRef.current = {
+      branch: profile.branchCode,
+      count: branchSurveyCount,
+    };
 
-    // 3) 브라우저 탭 제목에 등록 건수 반영
     try {
       document.title =
         branchSurveyCount > 0
           ? `(${branchSurveyCount}) 위험성평가 안전관리`
-          : '위험성평가 안전관리';
-    } catch {
-      // ignore
-    }
+          : "위험성평가 안전관리";
 
-    // 4) 파비콘 아이콘 오른쪽 상단에 파랑색 동그라미 + 흰색 숫자 합성
-    try {
-      const baseSrc = customIconImg || '/icon-192.png';
+      const baseSrc = customIconImg || "/icon-192.png";
       let link = document.querySelector("link[rel~='icon']");
       if (!link) {
-        link = document.createElement('link');
-        link.rel = 'icon';
+        link = document.createElement("link");
+        link.rel = "icon";
         document.head.appendChild(link);
       }
       if (branchSurveyCount <= 0) {
@@ -1472,34 +1517,34 @@ export default function App() {
         return;
       }
       const img = new Image();
-      img.crossOrigin = 'anonymous';
+      img.crossOrigin = "anonymous";
       img.onload = () => {
-        const canvas = document.createElement('canvas');
+        const canvas = document.createElement("canvas");
         canvas.width = 192;
         canvas.height = 192;
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, 192, 192);
 
-        const label = branchSurveyCount > 99 ? '99+' : String(branchSurveyCount);
+        const label = branchSurveyCount > 99 ? "99+" : String(branchSurveyCount);
         const radius = label.length >= 3 ? 52 : 46;
         const cx = 192 - radius - 4;
         const cy = radius + 4;
 
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.fillStyle = '#2563EB';
+        ctx.fillStyle = "#2563EB";
         ctx.fill();
         ctx.lineWidth = 8;
-        ctx.strokeStyle = '#FFFFFF';
+        ctx.strokeStyle = "#FFFFFF";
         ctx.stroke();
 
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = "#FFFFFF";
         ctx.font = `900 ${label.length >= 3 ? 42 : 54}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
         ctx.fillText(label, cx, cy + 3);
 
-        link.href = canvas.toDataURL('image/png');
+        link.href = canvas.toDataURL("image/png");
       };
       img.onerror = () => {
         link.href = baseSrc;
@@ -1508,8 +1553,7 @@ export default function App() {
     } catch {
       // ignore
     }
-  }, [branchSurveyCount, customIconImg, notifPermission, profile.branchCode, profile.branch]);
-
+  }, [branchSurveyCount, notifPermission, customIconImg, profile.branchCode, profile.branch]);
   /* ---------------- Firebase 클라우드 헬퍼 ---------------- */
   const syncDocToCloud = async (colName, docId, data) => {
     if (!db || !docId) return false;
