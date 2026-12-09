@@ -1407,9 +1407,8 @@ export default function App() {
   const [filterStartMonth, setFilterStartMonth] = useState(1);
   const [filterEndMonth, setFilterEndMonth] = useState(12);
   const [activeAssessmentId, setActiveAssessmentId] = useState(INITIAL_ASSESSMENTS[0].id);
+  const [activeAssessmentId, setActiveAssessmentId] = useState(INITIAL_ASSESSMENTS[0].id);
   const [staffSearch, setStaffSearch] = useState('');
-  const [draggingStaff, setDraggingStaff] = useState(null);
-const [staffSearch, setStaffSearch] = useState('');
   const [draggingStaff, setDraggingStaff] = useState(null);
   const [selectedDraftItemIds, setSelectedDraftItemIds] = useState([]);
   const [approvalAlerts, setApprovalAlerts] = useState([]);
