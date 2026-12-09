@@ -1634,8 +1634,19 @@ export default function App() {
     }
   };
 
-  const deleteDocFromCloud = async (colName, docId) => {
-    if (!db || !authUser || !docId) return false;
+const deleteDocFromCloud = async (colName, docId) => {
+    if (!db || !docId) return false;
+    let activeUser = authUser || auth?.currentUser;
+    if (!activeUser && auth) {
+      try {
+        const cred = await signInAnonymously(auth);
+        activeUser = cred.user;
+        setAuthUser(cred.user);
+      } catch {
+        return false;
+      }
+    }
+    if (!activeUser) return false;
     try {
       const ref = doc(db, 'artifacts', APP_ID, 'public', 'data', colName, String(docId));
       await deleteDoc(ref);
@@ -1646,6 +1657,60 @@ export default function App() {
       return false;
     }
   };
+
+  // 청취조사표 영구 삭제 처리 (소프트 삭제 + 삭제 ID 이중 기록 + 원본 삭제 병행)
+  const softDeleteSurveysInCloud = async (idsToDelete) => {
+    const cleanIds = idsToDelete.map(String);
+    cleanIds.forEach((id) => deletedSurveyIdsRef.current.add(id));
+    writeLocalDeletedSurveyIds(deletedSurveyIdsRef.current);
+
+    if (!db) return;
+    let activeUser = authUser || auth?.currentUser;
+    if (!activeUser && auth) {
+      try {
+        const cred = await signInAnonymously(auth);
+        activeUser = cred.user;
+        setAuthUser(cred.user);
+      } catch {
+        return;
+      }
+    }
+    if (!activeUser) return;
+
+    try {
+      await markCollectionSeeded('surveysSeeded');
+      await setDoc(
+        doc(db, 'artifacts', APP_ID, 'public', 'data', 'settings', 'deleted_surveys'),
+        {
+          ids: Array.from(deletedSurveyIdsRef.current),
+          updatedAt: formatNowDateTime(),
+        },
+        { merge: true }
+      );
+
+      await Promise.all(
+        cleanIds.map(async (docId) => {
+          try {
+            await setDoc(
+              doc(db, 'artifacts', APP_ID, 'public', 'data', 'surveys', docId),
+              {
+                id: docId,
+                isDeleted: true,
+                deletedAt: formatNowDateTime(),
+              },
+              { merge: true }
+            );
+          } catch {
+            // ignore
+          }
+          await deleteDocFromCloud('surveys', docId);
+        })
+      );
+      setLastSyncedAt(formatNowDateTime());
+    } catch (err) {
+      console.warn('Firestore 청취조사표 영구 삭제 동기화 실패:', err);
+    }
+  };  
 
   // 실시규정 영구 삭제 처리 (소프트 삭제 + 삭제 ID 이중 기록으로 복원 원천 차단)
   const softDeleteRegulationsInCloud = async (idsToDelete) => {
