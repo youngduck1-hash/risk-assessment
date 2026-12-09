@@ -2034,17 +2034,46 @@ const deleteDocFromCloud = async (colName, docId) => {
         )
       );
 
-      // (2) 청취조사표
+     // (2) 청취조사표 삭제 이력 + 청취조사표 실시간 동기화 (복원 원천 차단)
+      unsubs.push(
+        onSnapshot(
+          doc(db, 'artifacts', APP_ID, 'public', 'data', 'settings', 'deleted_surveys'),
+          (snap) => {
+            if (!snap.exists()) return;
+            const remoteIds = snap.data()?.ids || [];
+            if (remoteIds.length === 0) return;
+            remoteIds.forEach((id) => deletedSurveyIdsRef.current.add(String(id)));
+            seededRef.current.surveys = true;
+            writeLocalDeletedSurveyIds(deletedSurveyIdsRef.current);
+            setSurveys((prev) =>
+              prev.filter((s) => !s.isDeleted && !deletedSurveyIdsRef.current.has(String(s.id)))
+            );
+          },
+          onSubError('청취조사표삭제이력')
+        )
+      );
+
       unsubs.push(
         onSnapshot(
           collection(db, 'artifacts', APP_ID, 'public', 'data', 'surveys'),
           (snap) => {
+            const localSurveyInitialized =
+              typeof localStorage !== 'undefined' &&
+              localStorage.getItem(SURVEY_INITIALIZED_KEY) === '1';
+
             if (snap.empty) {
-              if (!seededRef.current.surveys) {
+              if (
+                !seededRef.current.surveys &&
+                !localSurveyInitialized &&
+                deletedSurveyIdsRef.current.size === 0
+              ) {
                 seededRef.current.surveys = true;
                 markCollectionSeeded('surveysSeeded');
-                INITIAL_SURVEYS.forEach((it) => syncDocToCloud('surveys', it.id, it));
+                INITIAL_SURVEYS.forEach((it) =>
+                  syncDocToCloud('surveys', it.id, { ...it, isDeleted: false })
+                );
               } else {
+                seededRef.current.surveys = true;
                 setSurveys([]);
               }
               return;
@@ -2056,6 +2085,7 @@ const deleteDocFromCloud = async (colName, docId) => {
             setSurveys(
               snap.docs
                 .map((d) => ({ ...d.data(), id: d.id }))
+                .filter((s) => !s.isDeleted && !deletedSurveyIdsRef.current.has(String(s.id)))
                 .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
             );
           },
