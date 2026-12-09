@@ -397,7 +397,31 @@ const readDeviceProfile = () => {
   }
   return DEFAULT_DEVICE_PROFILE;
 };
+// 청취조사표 영구 삭제 ID 로컬 보관 (복원 원천 차단)
+const SURVEY_DELETED_IDS_KEY = 'eland_cso_deleted_survey_ids_v1';
+const SURVEY_INITIALIZED_KEY = 'eland_cso_survey_initialized_v1';
 
+const readLocalDeletedSurveyIds = () => {
+  try {
+    const raw = localStorage.getItem(SURVEY_DELETED_IDS_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return new Set(Array.isArray(parsed) ? parsed.map(String) : []);
+  } catch {
+    return new Set();
+  }
+};
+
+const writeLocalDeletedSurveyIds = (idSet) => {
+  try {
+    localStorage.setItem(SURVEY_DELETED_IDS_KEY, JSON.stringify(Array.from(idSet)));
+    localStorage.setItem(SURVEY_INITIALIZED_KEY, '1');
+  } catch {
+    // ignore storage quota errors
+  }
+};
+
+const REG_STORAGE_KEY = 'eland_cso_regulations_v2';
 const writeDeviceProfile = (prof) => {
   try {
     if (!prof || !prof.branchCode || !prof.name?.trim()) return;
