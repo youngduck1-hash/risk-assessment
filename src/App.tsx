@@ -268,8 +268,34 @@ const INITIAL_ASSESSMENTS = [
     ],
   },
 ];
+// 버전 숫자 비교 및 자동 패치(+0.0.1) 계산 유틸
+const compareSemVer = (a = 'V0.0.0', b = 'V0.0.0') => {
+  const pa = String(a).replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b).replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i += 1) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  }
+  return 0;
+};
 
+const bumpPatchVersion = (ver = 'V1.0.0') => {
+  const parts = String(ver).replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  return `V${parts[0] || 1}.${parts[1] || 0}.${(parts[2] || 0) + 1}`;
+};
 const INITIAL_VERSION_HISTORY = [
+  {
+    id: 'ver-150',
+    version: 'V1.5.0',
+    date: '2026-12-09',
+    title: '청취조사표 선택 삭제 · 기기별 자동 로그인 · 알림 배지 · 버전 자동화',
+    author: '김영덕',
+    notes: [
+      '청취조사표(선택) 화면 상단 선택 삭제 버튼 및 클라우드 영구 삭제 기능 추가',
+      '스마트폰 기기별 본인 지점·성명 자동 저장 및 접속 시 자동 셋팅 적용',
+      '위험성평가 아이콘 파랑 숫자 배지 및 모바일 홈화면 알림 배지(PWA) 연동',
+      '모바일 청취조사표 5열 고정 가독성 개선 및 버전업 히스토리 자동 동기화 적용',
+    ],
+  },
   {
     id: 'ver-140',
     version: 'V1.4.0',
