@@ -5127,7 +5127,7 @@ const deleteDocFromCloud = async (colName, docId) => {
                           <td className="p-1.5 border border-slate-200 text-center">
                             <button
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
                                 setRegDraft((prev) => ({
                                   ...prev,
                                   items: prev.items.filter((it) => it.id !== row.id),
