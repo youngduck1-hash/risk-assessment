@@ -5563,24 +5563,44 @@ const deleteDocFromCloud = async (colName, docId) => {
             </div>
           )}
 
-          {/* ==================== PAGE 13-2: 출력/공유 선택하기 ==================== */}
+{/* ==================== PAGE 13-2: 출력/공유 선택하기 ==================== */}
           {page === 'print_select' && (
             <div>
               <DarkHeader
                 title="선택하기"
                 subtitle="결재선 지정 및 A4 인쇄할 위험성평가 문서를 선택하세요."
-                showHomeBtn
-                onGoHome={() => setPage('menu')}
+                rightAction={
+                  <button
+                    type="button"
+                    onClick={handleDeleteSelectedAssessment}
+                    className="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold inline-flex items-center gap-1 shadow-sm transition whitespace-nowrap"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>선택삭제</span>
+                  </button>
+                }
               />
 
               <div className="grid grid-cols-3 gap-2 mb-4">
-                <button
-                  type="button"
-                  onClick={() => setFilterYear((y) => (y === 2026 ? 2025 : 2026))}
-                  className="py-3 rounded-xl bg-[#0A3244] text-white font-extrabold text-xs"
-                >
-                  달력 ({filterYear}년)
-                </button>
+                <div className="rounded-xl bg-[#0A3244] text-white font-extrabold text-xs flex items-center justify-between px-1.5 py-2">
+                  <button
+                    type="button"
+                    onClick={() => setFilterYear((y) => y - 1)}
+                    className="p-1 rounded-lg hover:bg-white/15 active:scale-95 transition"
+                    aria-label="이전 연도"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-sm font-black tracking-tight">{filterYear}</span>
+                  <button
+                    type="button"
+                    onClick={() => setFilterYear((y) => y + 1)}
+                    className="p-1 rounded-lg hover:bg-white/15 active:scale-95 transition"
+                    aria-label="다음 연도"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={() => setPage('approval_line')}
@@ -5598,7 +5618,14 @@ const deleteDocFromCloud = async (colName, docId) => {
               </div>
 
               <div className="space-y-2 mb-4">
-                {assessments.map((asmt) => {
+                {assessments.filter((a) => Number(a.year) === Number(filterYear)).length === 0 && (
+                  <div className="p-6 text-center text-xs text-slate-400 border-2 border-dashed rounded-xl">
+                    {filterYear}년 위험성평가 문서가 없습니다.
+                  </div>
+                )}
+                {assessments
+                  .filter((a) => Number(a.year) === Number(filterYear))
+                  .map((asmt) => {
                   const selected = activeAssessment?.id === asmt.id;
                   return (
                     <div key={asmt.id} className="grid grid-cols-12 gap-1.5 items-stretch text-xs">
